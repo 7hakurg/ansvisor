@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /**
@@ -22,6 +22,7 @@ const callback = (query: string, cookie?: string) =>
   );
 
 beforeEach(() => exchange.mockReset().mockResolvedValue({ error: null }));
+afterEach(() => vi.unstubAllEnvs());
 
 describe('GET /auth/callback', () => {
   it('goes on to ?next=, or the page the OAuth buttons kept, and clears the cookie', async () => {
@@ -52,6 +53,19 @@ describe('GET /auth/callback', () => {
   it('sends a failed sign-in back to the sign-in page', async () => {
     exchange.mockResolvedValue({ error: { message: 'bad code' } });
     const res = await callback('code=c1&next=%2Fdashboard%2Ftraffic');
+    expect(res.headers.get('location')).toBe('https://app.example.com/sign-in?error=auth');
+  });
+
+  it('goes to the public address behind a reverse proxy, never the one the server listens on', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.com');
+    const behindProxy = () =>
+      GET(new NextRequest('https://localhost:13000/auth/callback?code=c1&next=%2Fdashboard'));
+
+    let res = await behindProxy();
+    expect(res.headers.get('location')).toBe('https://app.example.com/dashboard');
+
+    exchange.mockResolvedValue({ error: { message: 'bad code' } });
+    res = await behindProxy();
     expect(res.headers.get('location')).toBe('https://app.example.com/sign-in?error=auth');
   });
 });

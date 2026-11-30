@@ -3,6 +3,7 @@ import { exportChatFile, type ChatFileFormat } from '@/lib/chat/file-export';
 import { CHAT_IMAGE_FORMATS } from '@/lib/chat/files';
 import { readRunFile } from '@/lib/chat/file-store';
 import { chatActor, runFailure, runIdOf } from '@/lib/chat/run-api';
+import { publicOrigin } from '@/lib/public-origin';
 
 type Params = { params: Promise<{ id: string; n: string }> };
 
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: Params) {
     if (!format || !FORMATS.includes(format)) {
       return runFailure(400, 'failed', 'invalid', 'Invalid format');
     }
-    const file = await readRunFile(actor, runId, position, url.origin);
+    const file = await readRunFile(actor, runId, position, publicOrigin(req));
     if (!file) return runFailure(404, 'not_found', 'not_found', 'Not found');
     const out = await exportChatFile(file, format);
     if (!out) return runFailure(404, 'not_found', 'format', 'Not offered for this file');

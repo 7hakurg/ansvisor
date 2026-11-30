@@ -34,7 +34,7 @@ export function safeNextPath(value: string | null | undefined): string {
  * The absolute URL to send a visitor to after an e-mail link (`/auth/confirm`).
  * `redirect_to` can be a whole URL, since Supabase expands `{{ .RedirectTo }}`
  * and we build that from NEXT_PUBLIC_APP_URL. Such a URL is kept only when its
- * origin is the request's or the app's own. A path goes through safeNextPath.
+ * origin is `origin` (see publicOrigin) or the app's own. A path goes through safeNextPath.
  * Anything else is the dashboard.
  */
 export function safeRedirectUrl(value: string | null | undefined, origin: string): string {

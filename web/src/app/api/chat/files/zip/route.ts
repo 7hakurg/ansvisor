@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { zipChatFiles } from '@/lib/chat/file-store';
 import { ZIP_MAX_FILES } from '@/lib/chat/files';
 import { chatActor, runFailure } from '@/lib/chat/run-api';
+import { publicOrigin } from '@/lib/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     if (actor instanceof NextResponse) return actor;
     const input = body.safeParse(await req.json().catch(() => ({})));
     if (!input.success) return runFailure(400, 'failed', 'invalid', 'Pick 1 to 50 files');
-    const zip = await zipChatFiles(actor, input.data.ids, new URL(req.url).origin);
+    const zip = await zipChatFiles(actor, input.data.ids, publicOrigin(req));
     if (!zip.ok) {
       return zip.failure === 'too_big'
         ? runFailure(413, 'failed', 'too_big', 'More than 100 MB')

@@ -96,4 +96,35 @@ describe('GET /auth/confirm', () => {
       'https://app.example.com/sign-in?error=auth_confirm_failed&reason=expired',
     );
   });
+
+  it('goes to the public address behind a reverse proxy, never the one the server listens on', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.com');
+    const behindProxy = (query: string) =>
+      GET(new Request(`https://localhost:13000/auth/confirm?${query}`));
+    const nested = encodeURIComponent(
+      `https://app.example.com/auth/confirm?next=${encodeURIComponent('/dashboard')}`,
+    );
+
+    // The sign-up e-mail's link.
+    let res = await behindProxy(`token_hash=h1&type=signup&redirect_to=${nested}`);
+    expect(res.headers.get('location')).toBe('https://app.example.com/dashboard');
+
+    for (const target of ['/dashboard', 'https://evil.example/x', 'https://localhost:13000/x']) {
+      res = await behindProxy(
+        `token_hash=h1&type=signup&redirect_to=${encodeURIComponent(target)}`,
+      );
+      expect(res.headers.get('location'), target).toBe('https://app.example.com/dashboard');
+    }
+
+    res = await behindProxy('type=signup');
+    expect(res.headers.get('location')).toBe(
+      'https://app.example.com/sign-in?error=auth_confirm_missing_params',
+    );
+
+    verifyOtp.mockResolvedValue({ error: { message: 'expired' } });
+    res = await behindProxy('token_hash=h1&type=signup');
+    expect(res.headers.get('location')).toBe(
+      'https://app.example.com/sign-in?error=auth_confirm_failed&reason=expired',
+    );
+  });
 });

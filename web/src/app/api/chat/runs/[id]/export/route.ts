@@ -3,6 +3,7 @@ import { ANSWER_EXPORT_FORMATS, type AnswerExportFormat } from '@/lib/chat/expor
 import { exportAnswer } from '@/lib/chat/export-file';
 import { readRunAnswer } from '@/lib/chat/file-store';
 import { chatActor, runFailure, runIdOf } from '@/lib/chat/run-api';
+import { publicOrigin } from '@/lib/public-origin';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -31,7 +32,7 @@ export async function GET(req: Request, { params }: Params) {
     if (!format || !ANSWER_EXPORT_FORMATS.includes(format)) {
       return runFailure(400, 'failed', 'invalid', 'Invalid format');
     }
-    const read = await readRunAnswer(actor, runId, url.origin);
+    const read = await readRunAnswer(actor, runId, publicOrigin(req));
     if (!read) return runFailure(404, 'not_found', 'not_found', 'Not found');
     const file = await exportAnswer(read.answer, format);
     if (!file) return runFailure(404, 'not_found', 'format', 'Not offered for this answer');
